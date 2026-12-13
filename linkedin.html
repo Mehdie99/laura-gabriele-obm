@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Suivi LinkedIn · Laura Gabriele</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F5F2EC; --ink:#2C2C24; --muted:#7a7868; --line:#e2ddd0; --card:#fffdf8;
+    --green:#6B7C5A; --green-d:#4A5A38; --terra:#B5654A; --gold:#B8923A;
+    --shadow:0 4px 12px rgba(44,44,36,.05),0 12px 28px rgba(74,90,56,.06);
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:'Outfit',-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:2.2rem}
+  header{max-width:1100px;margin:0 auto;padding:2rem 1.25rem 1rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;justify-content:space-between}
+  header p{color:var(--muted);font-size:.95rem}
+  main{max-width:1100px;margin:0 auto;padding:0 1.25rem 4rem}
+  .btn{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.5rem .9rem;border-radius:999px;cursor:pointer;transition:.2s}
+  .btn:hover{border-color:var(--green)}
+  .btn.primary{background:var(--green-d);border-color:var(--green-d);color:#fff}
+  .btn.primary:hover{background:var(--green)}
+  .btn.small{padding:.25rem .65rem;font-size:.8rem}
+  .btn.danger:hover{border-color:var(--terra);color:var(--terra)}
+  .actions{display:flex;gap:.5rem;flex-wrap:wrap}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin:1rem 0 1.5rem}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;box-shadow:var(--shadow)}
+  .stat b{font-family:'Instrument Serif',serif;font-size:2rem;font-weight:400;display:block;line-height:1.1}
+  .stat span{font-size:.8rem;color:var(--muted)}
+  .tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line);overflow-x:auto}
+  .tab{font:inherit;background:none;border:0;padding:.7rem 1rem;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+  .tab.on{color:var(--green-d);border-color:var(--green-d);font-weight:500}
+  .tab em{font-style:normal;background:var(--line);border-radius:999px;padding:0 .5rem;font-size:.75rem;margin-left:.3rem}
+  .bar{display:flex;gap:.5rem;margin:1rem 0;flex-wrap:wrap}
+  input,select,textarea{font:inherit;font-size:.92rem;border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;background:#fff;color:var(--ink);width:100%}
+  .bar input{flex:1;min-width:200px}.bar select{width:auto}
+  .list{display:grid;gap:.75rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;box-shadow:var(--shadow)}
+  .card.late{border-left:4px solid var(--gold)}
+  .row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+  .name{font-weight:500;font-size:1.05rem}
+  .name a{color:var(--green-d);text-decoration:none}.name a:hover{text-decoration:underline}
+  .sub{color:var(--muted);font-size:.85rem}
+  .badge{display:inline-block;font-size:.72rem;border-radius:999px;padding:.1rem .6rem;margin-left:.4rem;background:#e8ecdf;color:var(--green-d)}
+  .badge.warn{background:#f6ecd0;color:#8a6a1c}.badge.ok{background:#dfe9d6}
+  .msg{margin-top:.6rem;font-size:.88rem;background:#f4f0e6;border-radius:10px;padding:.5rem .7rem;white-space:pre-wrap}
+  .msg small{display:block;color:var(--muted);margin-bottom:.15rem}
+  .msg.reply{background:#e8ecdf}
+  .card .actions{margin-top:.7rem}
+  .empty{text-align:center;color:var(--muted);padding:3rem 1rem;border:1px dashed var(--line);border-radius:14px}
+  dialog{border:0;border-radius:18px;padding:1.5rem;width:min(560px,92vw);box-shadow:0 24px 60px rgba(44,44,36,.25);background:var(--bg);color:var(--ink)}
+  dialog::backdrop{background:rgba(44,44,36,.4)}
+  dialog h2{font-family:'Instrument Serif',serif;font-weight:400;font-size:1.6rem;margin-bottom:1rem}
+  label{display:block;font-size:.8rem;color:var(--muted);margin:.7rem 0 .2rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+  .foot{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1.2rem}
+  .note{font-size:.85rem;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;margin-top:2rem}
+  .note a{color:var(--green-d)}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Suivi LinkedIn</h1>
+    <p>Demandes envoyées, reçues, acceptées et premiers échanges — au même endroit.</p>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnImport">Importer export LinkedIn</button>
+    <button class="btn" id="btnExport">Exporter</button>
+    <button class="btn primary" id="btnAdd">+ Ajouter un contact</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Rechercher (nom, entreprise, poste, note…)">
+    <select id="sort">
+      <option value="recent">Plus récents d'abord</option>
+      <option value="old">Plus anciens d'abord</option>
+      <option value="name">Nom A→Z</option>
+    </select>
+    <select id="sub" hidden>
+      <option value="all">Tous</option>
+      <option value="wait">En attente de réponse</option>
+      <option value="replied">Ont répondu</option>
+    </select>
+  </div>
+  <div class="list" id="list"></div>
+
+  <div class="note">
+    <b>Comment alimenter l'outil ?</b> LinkedIn ne permet pas de lire automatiquement vos invitations (et le scraping est interdit par ses conditions).
+    Deux options : saisir un contact à la main en 10 secondes, ou importer votre archive officielle
+    (<a href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">LinkedIn → Paramètres → Confidentialité → Obtenir une copie de vos données</a>)
+    puis sélectionner ici <code>Invitations.csv</code>, <code>Connections.csv</code> et/ou <code>messages.csv</code>.
+    Les données restent <b>dans votre navigateur</b> uniquement (aucun envoi sur un serveur). Pensez à « Exporter » régulièrement pour sauvegarder.
+  </div>
+</main>
+
+<!-- Fiche contact -->
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 id="dlgTitle">Contact</h2>
+    <div class="grid2">
+      <div><label>Nom complet *</label><input name="name" required></div>
+      <div><label>Profil LinkedIn (URL)</label><input name="url" type="url" placeholder="https://www.linkedin.com/in/…"></div>
+      <div><label>Entreprise</label><input name="company"></div>
+      <div><label>Poste</label><input name="position"></div>
+      <div><label>Sens de la demande</label>
+        <select name="direction"><option value="out">Envoyée par moi</option><option value="in">Reçue</option></select></div>
+      <div><label>Statut</label>
+        <select name="status">
+          <option value="pending">En attente</option>
+          <option value="accepted">Acceptée (connectés)</option>
+          <option value="messaged">1er message envoyé</option>
+          <option value="replied">Réponse reçue</option>
+          <option value="declined">Refusée / ignorée</option>
+        </select></div>
+      <div><label>Date de la demande</label><input name="sentAt" type="date"></div>
+      <div><label>Date d'acceptation</label><input name="acceptedAt" type="date"></div>
+    </div>
+    <label>Note jointe à la demande</label><textarea name="inviteNote" rows="2"></textarea>
+    <div class="grid2">
+      <div><label>Date du 1er message</label><input name="msgAt" type="date"></div>
+      <div><label>Date de la réponse</label><input name="replyAt" type="date"></div>
+    </div>
+    <label>1er message envoyé</label><textarea name="msgText" rows="3"></textarea>
+    <label>Réponse reçue</label><textarea name="replyText" rows="3"></textarea>
+    <label>Notes perso</label><textarea name="notes" rows="2"></textarea>
+    <div class="foot">
+      <button type="button" class="btn" id="dlgCancel">Annuler</button>
+      <button class="btn primary" id="dlgSave" value="save">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<input type="file" id="file" accept=".csv,.json" multiple hidden>
+
+<script>
+(() => {
+  const KEY = 'lg-linkedin-tracker-v1';
+  const FOLLOWUP_DAYS = 10;
+  const $ = s => document.querySelector(s);
+  let data = [];
+  try { data = JSON.parse(localStorage.getItem(KEY)) || []; } catch { data = []; }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+  const TABS = [
+    { id:'out',  label:'Envoyées',        f:c => c.direction==='out' && c.status==='pending' },
+    { id:'in',   label:'Reçues',          f:c => c.direction==='in'  && c.status==='pending' },
+    { id:'acc',  label:'Acceptées',       f:c => c.status==='accepted' },
+    { id:'conv', label:'1er message & réponse', f:c => c.status==='messaged' || c.status==='replied' },
+    { id:'closed', label:'Refusées',      f:c => c.status==='declined' },
+  ];
+  let tab = 'out';
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const fmt = d => d ? new Date(d).toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}) : '';
+  const daysSince = d => d ? Math.floor((Date.now() - new Date(d)) / 864e5) : 0;
+  const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+
+  /* ---------- rendu ---------- */
+  function render() {
+    // stats
+    const out = data.filter(c => c.direction==='out');
+    const accepted = out.filter(c => ['accepted','messaged','replied'].includes(c.status)).length;
+    const messaged = data.filter(c => ['messaged','replied'].includes(c.status));
+    const replied = data.filter(c => c.status==='replied').length;
+    const pct = (a,b) => b ? Math.round(100*a/b)+' %' : '–';
+    $('#stats').innerHTML = [
+      [out.length, 'demandes envoyées'],
+      [pct(accepted, out.length), "taux d'acceptation"],
+      [data.filter(c => c.direction==='in' && c.status==='pending').length, 'demandes reçues à traiter'],
+      [messaged.length, 'premiers messages envoyés'],
+      [pct(replied, messaged.length), 'taux de réponse'],
+    ].map(([v,l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+
+    // onglets
+    $('#tabs').innerHTML = TABS.map(t =>
+      `<button class="tab ${t.id===tab?'on':''}" data-tab="${t.id}">${t.label}<em>${data.filter(t.f).length}</em></button>`).join('');
+    $('#sub').hidden = tab !== 'conv';
+
+    // liste
+    const q = $('#q').value.trim().toLowerCase();
+    const cur = TABS.find(t => t.id===tab);
+    let rows = data.filter(cur.f);
+    if (tab==='conv') {
+      const s = $('#sub').value;
+      if (s==='wait') rows = rows.filter(c => c.status==='messaged');
+      if (s==='replied') rows = rows.filter(c => c.status==='replied');
+    }
+    if (q) rows = rows.filter(c => [c.name,c.company,c.position,c.notes,c.msgText,c.replyText].join(' ').toLowerCase().includes(q));
+    const dateOf = c => c.replyAt || c.msgAt || c.acceptedAt || c.sentAt || '';
+    const sort = $('#sort').value;
+    rows.sort((a,b) => sort==='name' ? a.name.localeCompare(b.name,'fr')
+      : sort==='old' ? dateOf(a).localeCompare(dateOf(b)) : dateOf(b).localeCompare(dateOf(a)));
+
+    $('#list').innerHTML = rows.length ? rows.map(card).join('') :
+      `<div class="empty">Rien ici pour l'instant.<br>Ajoutez un contact ou importez votre export LinkedIn.</div>`;
+  }
+
+  function card(c) {
+    const late = c.status==='pending' && c.direction==='out' && daysSince(c.sentAt) >= FOLLOWUP_DAYS
+              || c.status==='messaged' && daysSince(c.msgAt) >= FOLLOWUP_DAYS;
+    const url = safeUrl(c.url);
+    const nm = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(c.name)}</a>` : esc(c.name);
+    const sub = [c.position, c.company].filter(Boolean).map(esc).join(' · ');
+    const dates = [
+      c.sentAt && `${c.direction==='in'?'Reçue':'Envoyée'} le ${fmt(c.sentAt)}`,
+      c.acceptedAt && `acceptée le ${fmt(c.acceptedAt)}`,
+    ].filter(Boolean).join(' · ');
+    const badge = c.status==='replied' ? '<span class="badge ok">a répondu</span>'
+      : c.status==='messaged' ? `<span class="badge ${late?'warn':''}">${late?`sans réponse depuis ${daysSince(c.msgAt)} j`:'en attente de réponse'}</span>`
+      : late ? `<span class="badge warn">${daysSince(c.sentAt)} j sans réponse</span>` : '';
+    const btns = [];
+    if (c.status==='pending' && c.direction==='in') btns.push(['accept','Accepter']), btns.push(['decline','Refuser']);
+    if (c.status==='pending' && c.direction==='out') btns.push(['accept','Marquer acceptée']);
+    if (c.status==='accepted') btns.push(['msg','1er message envoyé']);
+    if (c.status==='messaged') btns.push(['reply','Réponse reçue']);
+    return `<div class="card ${late?'late':''}" data-id="${c.id}">
+      <div class="row"><div><div class="name">${nm}${badge}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>
+      <div class="sub">${esc(dates)}</div></div>
+      ${c.inviteNote?`<div class="msg"><small>Note d'invitation</small>${esc(c.inviteNote)}</div>`:''}
+      ${c.msgText?`<div class="msg"><small>1er message · ${fmt(c.msgAt)}</small>${esc(c.msgText)}</div>`:''}
+      ${c.replyText?`<div class="msg reply"><small>Réponse · ${fmt(c.replyAt)}</small>${esc(c.replyText)}</div>`:''}
+      ${c.notes?`<div class="sub" style="margin-top:.5rem">📝 ${esc(c.notes)}</div>`:''}
+      <div class="actions">
+        ${btns.map(([a,l]) => `<button class="btn small primary" data-act="${a}">${l}</button>`).join('')}
+        <button class="btn small" data-act="edit">Modifier</button>
+        <button class="btn small danger" data-act="del">Supprimer</button>
+      </div></div>`;
+  }
+
+  /* ---------- actions ---------- */
+  const today = () => new Date().toISOString().slice(0,10);
+  $('#list').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const c = data.find(x => x.id === b.closest('.card').dataset.id); if (!c) return;
+    const act = b.dataset.act;
+    if (act==='edit') return openForm(c);
+    if (act==='del') { if (confirm(`Supprimer ${c.name} ?`)) data = data.filter(x => x !== c); }
+    if (act==='accept') { c.status='accepted'; c.acceptedAt = c.acceptedAt || today(); }
+    if (act==='decline') c.status='declined';
+    if (act==='msg' || act==='reply') {
+      c.status = act==='msg' ? 'messaged' : 'replied';
+      c.status==='messaged' ? (c.msgAt = c.msgAt || today()) : (c.replyAt = c.replyAt || today());
+      save(); render(); return openForm(c);   // pour saisir le texte
+    }
+    save(); render();
+  });
+  $('#tabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; render(); } });
+  ['#q','#sort','#sub'].forEach(s => $(s).addEventListener('input', render));
+
+  /* ---------- formulaire ---------- */
+  const dlg = $('#dlg'), form = $('#form');
+  let editing = null;
+  function openForm(c) {
+    editing = c || null;
+    $('#dlgTitle').textContent = c ? 'Modifier le contact' : 'Nouveau contact';
+    form.reset();
+    if (c) for (const [k,v] of Object.entries(c)) if (form.elements[k]) form.elements[k].value = v ?? '';
+    if (!c) form.elements.sentAt.value = today();
+    dlg.showModal();
+  }
+  $('#btnAdd').onclick = () => openForm(null);
+  $('#dlgCancel').onclick = () => dlg.close();
+  form.addEventListener('submit', e => {
+    const f = Object.fromEntries(new FormData(form));
+    if (!f.name.trim()) return;
+    if (editing) Object.assign(editing, f);
+    else {
+      const c = { id: uid(), ...f };
+      data.push(c);
+      tab = c.status==='pending' ? c.direction : c.status==='accepted' ? 'acc' : c.status==='declined' ? 'closed' : 'conv';
+    }
+    save(); render();
+  });
+
+  /* ---------- import CSV LinkedIn ---------- */
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, '');
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i+1] === '\n') i++;
+        row.push(cur); cur = ''; rows.push(row); row = [];
+      } else cur += ch;
+    }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.some(x => x.trim()));
+  }
+  // transforme le CSV en objets, en cherchant la vraie ligne d'en-tête (Connections.csv a des lignes de notes avant)
+  function toObjects(text, mustHave) {
+    const rows = parseCSV(text);
+    const hi = rows.findIndex(r => mustHave.every(h => r.map(x => x.trim().toLowerCase()).includes(h)));
+    if (hi < 0) return null;
+    const head = rows[hi].map(x => x.trim().toLowerCase());
+    return rows.slice(hi+1).map(r => Object.fromEntries(head.map((h,i) => [h, (r[i] || '').trim()])));
+  }
+  const toISO = s => { const d = new Date(s); return isNaN(d) ? '' : d.toISOString().slice(0,10); };
+  const norm = u => (u || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
+  const findBy = (url, name) => data.find(c => (url && norm(c.url) === norm(url)) || c.name.toLowerCase() === (name||'').toLowerCase());
+
+  function importFile(name, text) {
+    let added = 0, updated = 0;
+    const upsert = (url, nm, patch) => {
+      if (!nm) return;
+      let c = findBy(url, nm);
+      if (c) { Object.assign(c, Object.fromEntries(Object.entries(patch).filter(([,v]) => v))); updated++; }
+      else { data.push({ id: uid(), name: nm, url, status:'pending', direction:'out', ...patch }); added++; }
+    };
+
+    let o;
+    if ((o = toObjects(text, ['direction','sent at']))) {                       // Invitations.csv
+      o.forEach(r => {
+        const incoming = r.direction.toUpperCase() === 'INCOMING';
+        const nm = incoming ? r.from : r.to;
+        const url = incoming ? r.inviterprofileurl : r.inviteeprofileurl;
+        const c = findBy(url, nm);
+        if (c && c.status !== 'pending') return;                                // ne pas rétrograder
+        upsert(url, nm, { direction: incoming ? 'in' : 'out', status:'pending', sentAt: toISO(r['sent at']), inviteNote: r.message });
+      });
+    } else if ((o = toObjects(text, ['first name','last name','connected on']))) { // Connections.csv
+      o.forEach(r => {
+        const patch = { company: r.company, position: r.position, acceptedAt: toISO(r['connected on']) };
+        upsert(r.url, `${r['first name']} ${r['last name']}`.trim(), patch);
+        const t = findBy(r.url, `${r['first name']} ${r['last name']}`.trim());
+        if (t && (t.status === 'pending' || t.status === 'declined')) t.status = 'accepted';
+      });
+    } else if ((o = toObjects(text, ['from','to','date','content']))) {          // messages.csv
+      const count = {}; o.forEach(r => count[r.from] = (count[r.from]||0) + 1);
+      const me = Object.keys(count).sort((a,b) => count[b]-count[a])[0];
+      const byPerson = {};
+      o.forEach(r => {
+        const mine = r.from === me;
+        const other = mine ? r.to : r.from;
+        const url = mine ? r['recipient profile urls'] : r['sender profile url'];
+        if (!other || other.includes(',')) return;                               // ignore les groupes
+        (byPerson[other] ||= { url, msgs: [] }).msgs.push({ mine, date: r.date, text: r.content });
+      });
+      Object.entries(byPerson).forEach(([nm, p]) => {
+        const c = findBy(p.url, nm); if (!c) return;                             // uniquement les contacts déjà suivis
+        p.msgs.sort((a,b) => a.date.localeCompare(b.date));
+        const first = p.msgs.find(m => m.mine);
+        if (!first) return;
+        const reply = p.msgs.find(m => !m.mine && m.date > first.date);
+        Object.assign(c, { msgAt: toISO(first.date), msgText: first.text, status: 'messaged' });
+        if (reply) Object.assign(c, { replyAt: toISO(reply.date), replyText: reply.text, status: 'replied' });
+        updated++;
+      });
+    } else return `${name} : format non reconnu`;
+    return `${name} : ${added} ajouté(s), ${updated} mis à jour`;
+  }
+
+  $('#btnImport').onclick = () => $('#file').click();
+  $('#file').addEventListener('change', async e => {
+    const files = [...e.target.files];
+    // ordre utile : Connections → Invitations → messages (les messages s'appuient sur les contacts existants)
+    const rank = n => /connection/i.test(n) ? 0 : /invitation/i.test(n) ? 1 : 2;
+    files.sort((a,b) => rank(a.name) - rank(b.name));
+    const out = [];
+    for (const f of files) {
+      const text = await f.text();
+      if (f.name.endsWith('.json')) {
+        try { const j = JSON.parse(text); if (Array.isArray(j)) { j.forEach(c => { if (c.name && !data.some(x => x.id === c.id)) data.push({ id: uid(), ...c }); }); out.push(`${f.name} : sauvegarde restaurée`); } }
+        catch { out.push(`${f.name} : JSON invalide`); }
+      } else out.push(importFile(f.name, text));
+    }
+    save(); render(); e.target.value = '';
+    alert(out.join('\n'));
+  });
+
+  /* ---------- export ---------- */
+  $('#btnExport').onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `linkedin-suivi-${today()}.json` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
