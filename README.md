@@ -42,3 +42,10 @@ Aucune configuration nécessaire (site statique).
 - **Palette** : crème `#f6f1e9`, encre `#1f1c18`, terracotta `#bb5638`, sauge `#5b6e5a`
 - **Typographies** (chargées via Google Fonts) : Outfit (titres/texte), Instrument Serif (accents en italique), JetBrains Mono (labels techniques)
 - Direction : clair, éditorial, structuré. L'identité doit dégager l'ordre, le pilotage et le niveau d'expertise d'une OBM.
+
+---
+
+## 📅 Planner 2027
+
+Application de planification de vie dans `planner/` (HTML/JS autonome, installable en PWA, données stockées sur l'appareil). Ouvrir `/planner/`.
+Fonctions : 3 priorités du jour, habitudes (séries, version minimum, déclencheur), tâches, objectifs par domaine avec jalons, revue hebdomadaire, vue année 2027, export/import JSON.
