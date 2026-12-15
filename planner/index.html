@@ -115,16 +115,41 @@ dialog::backdrop{background:rgba(20,16,12,.45)}
 dialog form{padding:20px;overflow:auto;max-height:88vh}
 dialog .actions{display:flex;justify-content:space-between;gap:8px;margin-top:20px}
 .empty{padding:18px 6px;text-align:center;color:var(--muted);font-size:.92rem}
-@media(min-width:760px){
-  nav.tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}
-  nav.tabs button{flex-direction:row;justify-content:center;gap:8px;font-size:.9rem;max-width:150px}
-  body{padding-bottom:40px;padding-top:56px}
+.side{display:none}
+.capture{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 16px;margin-bottom:22px;box-shadow:var(--shadow)}
+.capture span{color:var(--muted)} .capture input{border:0!important;padding:8px 4px;flex:1}
+.sub{color:var(--muted);margin:6px 0 0;font-size:.95rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:.85rem}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:16px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.cover{height:130px;background:color-mix(in srgb,var(--c) 22%,var(--card)) center/cover;display:grid;place-items:center;font-size:2.6rem}
+.gbody{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.gbody b{font-size:1.05rem}
+.big{font-family:var(--serif);font-size:2rem;line-height:1} .big span{font-family:var(--sans);font-size:.8rem;color:var(--muted)}
+.next{background:var(--sage-soft);border-radius:12px;padding:8px 10px;font-size:.85rem}
+.next span{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sage)}
+.gbody .row.btns{margin-top:auto;flex-wrap:wrap;gap:6px}
+.note{font-size:.82rem;color:var(--muted)}
+@media(min-width:900px){
+  .shell{display:grid;grid-template-columns:240px 1fr;align-items:start}
+  .side{display:block;position:sticky;top:0;height:100vh;overflow:auto;background:#1f1c18;color:#f1ebe0;padding:24px 14px}
+  .side h4{font-family:var(--serif);font-weight:400;font-size:1.5rem;margin:0 8px 18px}
+  .side h4 em{color:#e0805f}
+  .side small{display:block;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:#8a8275;margin:18px 10px 6px}
+  .side button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:#d9d1c3;padding:8px 10px;border-radius:10px;font-size:.92rem}
+  .side button:hover{background:#2c2822}
+  .side button.on{background:#e8dfd0;color:#1f1c18;font-weight:500}
+  nav.tabs{display:none}
+  body{padding-bottom:40px}
+  .wrap{max-width:1000px;padding:32px 36px}
 }
 @media(max-width:420px){.stats{gap:6px}h1{font-size:2rem}}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
+<div class="shell"><aside class="side" id="side"></aside><main class="wrap" id="app"></main></div>
 <nav class="tabs" id="tabs"></nav>
 <dialog id="dlg"></dialog>
 <input type="file" id="importFile" accept="application/json" hidden>
@@ -144,9 +169,9 @@ const AREAS = [
 ];
 const MOODS = ['😞','😕','😐','🙂','😄'];
 const WD = ['L','M','M','J','V','S','D'];
-const blank = () => ({habits:[], goals:[], tasks:[], log:{}, days:{}, weeks:{}, months:{}});
+const blank = () => ({habits:[], goals:[], tasks:[], log:{}, days:{}, weeks:{}, months:{}, lists:{}, pots:[]});
 let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return blank(); } })();
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { alert('Stockage plein : exporte une sauvegarde et retire des images.'); } };
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -189,12 +214,40 @@ function rate(h, days) { // taux de réussite sur les N derniers jours
   for (let i = 0; i < days; i++, d = addDays(d, -1)) if (isDue(h, d)) { due++; if (habitDone(h, d)) done++; }
   return due ? Math.round(100 * done / due) : null;
 }
-const goalProgress = g => g.ms.length ? g.ms.filter(m => m.done).length / g.ms.length : 0;
+const goalProgress = g => g.target > 0 ? Math.min(1, (g.cur || 0) / g.target) : g.ms.length ? g.ms.filter(m => m.done).length / g.ms.length : 0;
+function pace(g) {
+  const st = parse(`${YEAR}-01-01`).getTime(), n = Date.now();
+  if (!g.due || n < st) return null;
+  const exp = Math.min(1, Math.max(0, (n - st) / (parse(g.due).getTime() - st))), pr = goalProgress(g);
+  return pr >= 1 ? ['Atteint', ''] : pr >= exp + .05 ? ['En avance', ''] : pr >= exp - .1 ? ['Dans les temps', ''] : ['En retard', 'late'];
+}
+const SLOT = {morning:0, any:1, evening:2};
+async function shrink(file) { try { const bm = await createImageBitmap(file), k = Math.min(1, 640 / bm.width), c = document.createElement('canvas');
+  c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .72); } catch { return ''; } }
 const dayData = d => S.days[d] || (S.days[d] = {focus:[{t:'',d:false},{t:'',d:false},{t:'',d:false}], mood:0, win:''});
 
 /* ====== UI state ====== */
 const ui = { tab:'today', date:todayStr() };
-const TABS = [['today','☀️','Aujourd’hui'],['week','🗓️','Semaine'],['habits','🔁','Habitudes'],['goals','🎯','Objectifs'],['year','🌍','2027']];
+const TABS = [['today','☀️','Aujourd’hui'],['week','🗓️','Semaine'],['habits','🔁','Habitudes'],['goals','🎯','Objectifs'],['more','☰','Plus']];
+const NAV = [
+  ['Productivité', [['today','☀️','Aujourd’hui'],['week','🗓️','Semaine'],['habits','🔁','Habitudes'],['l:notes','📝','Notes']]],
+  ['Vision', [['year','🌍','Mon année'],['goals','🎯','Objectifs'],['l:bucket','⭐','Bucket list']]],
+  ['Bien-être', [['l:challenges','🔥','Défis'],['l:workouts','🏋️','Sport'],['l:meals','🥗','Repas']]],
+  ['Vie', [['money','🪙','Argent'],['l:library','📚','Lecture & culture'],['l:learning','🎓','Apprendre'],['l:travel','✈️','Voyages'],['l:house','🏠','Maison'],['l:people','👥','Proches']]]
+];
+const LISTS = {
+  notes:['Notes','Idées, pensées, listes en vrac.','Nouvelle note…'],
+  bucket:['Bucket list','Ce que tu veux vivre un jour.','Ex. Voir des aurores boréales'],
+  challenges:['Défis','Des mini-défis de 7, 21 ou 30 jours.','Ex. 30 jours sans sucre'],
+  workouts:['Sport','Séances et programmes à tester.','Ex. Cours de pilates le mardi'],
+  meals:['Repas','Idées de repas et courses.','Ex. Gratin de courgettes'],
+  library:['Lecture & culture','Livres, films, séries, expos à découvrir.','Ex. Un livre à lire en janvier'],
+  learning:['Apprendre','Cours, compétences, formations.','Ex. Apprendre l’espagnol'],
+  travel:['Voyages','Destinations et envies.','Ex. Week-end à Lisbonne'],
+  house:['Maison','Tâches et projets de la maison.','Ex. Repeindre le salon'],
+  people:['Proches','Anniversaires, nouvelles à prendre, cadeaux.','Ex. Anniversaire de maman, 12 mars']
+};
+const tabName = t => { for (const [, items] of NAV) for (const [k, , l] of items) if (k === t) return l; return ''; };
 
 /* ====== Vues ====== */
 function ring(p) {
@@ -213,7 +266,7 @@ const taskRow = (t, opts = {}) => {
 
 function viewToday() {
   const d = ui.date, td = todayStr(), isToday = d === td, dd = dayData(d);
-  const hs = dueHabits(d), ts = tasksOn(d);
+  const hs = dueHabits(d).sort((a, b) => SLOT[a.slot || 'any'] - SLOT[b.slot || 'any']), ts = tasksOn(d);
   const late = isToday ? S.tasks.filter(t => !t.done && t.date && t.date < td) : [];
   const sc = score(d);
   const pre = td < `${YEAR}-01-01`;
@@ -236,7 +289,7 @@ function viewToday() {
 
   <section class="card"><header><h2>Habitudes</h2><span class="small">${hs.filter(h => habitDone(h, d)).length}/${hs.length}</span></header>
   ${hs.length ? hs.map(h => `<div class="item ${habitDone(h, d) ? 'done' : ''}"><button class="check ${habitDone(h, d) ? 'on' : ''}" data-act="habit" data-id="${h.id}" data-d="${d}" aria-label="Fait">✓</button>
-    <div class="t">${esc(h.icon)} ${esc(h.name)}${h.min ? `<div class="small muted">Version minimum : ${esc(h.min)}</div>` : ''}</div>
+    <div class="t">${esc(h.icon)} ${esc(h.name)}${h.slot === 'morning' ? '<span class="tag">matin</span>' : h.slot === 'evening' ? '<span class="tag">soir</span>' : ''}${h.min ? `<div class="small muted">Version minimum : ${esc(h.min)}</div>` : ''}</div>
     ${streak(h) > 1 ? `<span class="streak">🔥 ${streak(h)}</span>` : ''}</div>`).join('')
     : `<div class="empty">Aucune habitude prévue aujourd’hui.<br><a href="#" data-act="tab" data-tab="habits">Créer une habitude</a></div>`}</section>
 
@@ -245,6 +298,7 @@ function viewToday() {
   ${!ts.length && !late.length ? `<div class="empty">Rien de prévu. Ajoute seulement ce qui compte.</div>` : ''}
   <form class="add" data-form="task" data-d="${d}"><input type="text" name="t" placeholder="Nouvelle tâche…" autocomplete="off" required><button class="btn primary">Ajouter</button></form></section>
 
+  ${(() => { const ib = S.tasks.filter(t => !t.date && !t.done); return ib.length ? `<section class="card"><header><h2>À trier</h2><span class="small">${ib.length} pensée${ib.length > 1 ? 's' : ''} captée${ib.length > 1 ? 's' : ''}</span></header>${ib.map(t => taskRow(t, {inbox:true})).join('')}</section>` : ''; })()}
   <section class="card"><header><h2>Le soir</h2></header>
   <div class="moods">${MOODS.map((m, i) => `<button class="${dd.mood === i + 1 ? 'on' : ''}" data-act="mood" data-v="${i + 1}" aria-label="Humeur ${i + 1}">${m}</button>`).join('')}</div>
   <label>Une victoire, même petite, ou une gratitude</label>
@@ -273,8 +327,7 @@ function viewWeek() {
   <section class="card"><header><h2>Revue de la semaine</h2><span class="small">5 minutes</span></header>
   <label>Ce qui s’est bien passé</label><textarea data-chg="week" data-k="win" data-w="${wk}">${esc(rev.win)}</textarea>
   <label>Ce qui a coincé, et ce que j’ajuste</label><textarea data-chg="week" data-k="lesson" data-w="${wk}">${esc(rev.lesson)}</textarea>
-  <label>Ma priorité n°1 pour la semaine prochaine</label><input type="text" data-chg="week" data-k="next" data-w="${wk}" value="${esc(rev.next)}"></section>
-  <form class="card add" data-form="inbox" style="margin-top:16px"><input type="text" name="t" placeholder="Une idée à ne pas oublier (sans date)…" autocomplete="off" required><button class="btn">Noter</button></form>`;
+  <label>Ma priorité n°1 pour la semaine prochaine</label><input type="text" data-chg="week" data-k="next" data-w="${wk}" value="${esc(rev.next)}"></section>`;
 }
 
 function viewHabits() {
@@ -290,15 +343,40 @@ function viewHabits() {
 }
 
 function viewGoals() {
-  return `<div class="row between"><div><p class="eyebrow">Moins, mais mieux</p><h1>Objectifs ${YEAR}</h1></div><button class="btn accent" data-act="goal-edit">+ Objectif</button></div>
-  <div class="banner">🎯 Un bon objectif a un <b>pourquoi</b> et des <b>jalons</b> concrets. Vise 1 à 2 objectifs par domaine, 6 au total maximum.</div>
-  ${AREAS.map(a => { const gs = S.goals.filter(g => g.area === a.id); return gs.length ? `<section class="card area" style="--c:${a.c}"><header><h2>${a.icon} ${a.name}</h2></header>
-    ${gs.map(g => `<div style="margin-bottom:16px"><div class="row between"><b class="grow">${esc(g.title)}</b><button class="btn ghost" data-act="goal-edit" data-id="${g.id}">Modifier</button></div>
-      ${g.why ? `<div class="small muted" style="font-family:var(--serif);font-style:italic;font-size:1rem">« ${esc(g.why)} »</div>` : ''}
-      <div class="row" style="margin:8px 0"><div class="bar grow"><i style="width:${Math.round(goalProgress(g) * 100)}%"></i></div><span class="small muted">${Math.round(goalProgress(g) * 100)}%</span></div>
-      ${g.ms.map((m, i) => `<div class="item ${m.done ? 'done' : ''}"><button class="check ${m.done ? 'on' : ''}" data-act="ms" data-id="${g.id}" data-i="${i}">✓</button><div class="t">${esc(m.t)}</div>
-        ${m.done ? '' : `<button class="btn ghost small" data-act="ms-task" data-id="${g.id}" data-i="${i}" title="Ajouter aux tâches d’aujourd’hui">→ tâche</button>`}</div>`).join('')}</div>`).join('')}</section>` : ''; }).join('')}
-  ${S.goals.length ? '' : `<div class="card empty">Aucun objectif encore.<br>Quelle est la chose qui ferait de 2027 une belle année ?</div>`}`;
+  const f = ui.gf || 'all', gs = S.goals.filter(g => f === 'all' || g.area === f);
+  return `<div class="row between"><div><p class="eyebrow">Vision</p><h1>Objectifs ${YEAR}</h1><p class="sub">Trois à cinq, c’est largement assez. Les petits pas comptent.</p></div><button class="btn accent" data-act="goal-edit">+ Objectif</button></div>
+  ${S.goals.length > 5 ? `<div class="banner">🎯 Tu as ${S.goals.length} objectifs. Pour tenir toute l’année, garde seulement ceux qui te font vraiment envie.</div>` : ''}
+  <div class="chips"><button class="chip ${f === 'all' ? 'on' : ''}" data-act="gf" data-f="all">Tous</button>${AREAS.filter(a => S.goals.some(g => g.area === a.id)).map(a => `<button class="chip ${f === a.id ? 'on' : ''}" data-act="gf" data-f="${a.id}">${a.icon} ${a.name}</button>`).join('')}</div>
+  <div class="gcards">${gs.map(g => { const a = AREAS.find(x => x.id === g.area) || AREAS[0], pr = Math.round(goalProgress(g) * 100), pc = pace(g), nx = g.ms.find(m => !m.done), gi = S.goals.indexOf(g);
+    return `<article class="gcard" style="--c:${a.c}"><div class="cover" ${g.img ? `style="background-image:url('${g.img}')"` : ''}>${g.img ? '' : a.icon}</div><div class="gbody">
+    <div class="small muted">${a.icon} ${a.name}${g.due ? ` · avant le ${fmt(g.due, {day:'numeric', month:'short', year:'numeric'})}` : ''}</div>
+    <b>${esc(g.title)}</b>${g.why ? `<div class="muted" style="font-family:var(--serif);font-style:italic">« ${esc(g.why)} »</div>` : ''}
+    ${g.target > 0 ? `<div class="big">${g.cur || 0} <span>sur ${g.target} ${esc(g.unit)}</span></div>` : ''}
+    <div class="row"><div class="bar grow"><i style="width:${pr}%"></i></div><span class="small muted">${pr}%</span>${pc ? `<span class="tag ${pc[1]}">${pc[0]}</span>` : ''}</div>
+    ${nx ? `<div class="next"><span>Prochaine étape</span>${esc(nx.t)} <button class="btn ghost small" data-act="ms-task" data-id="${g.id}" data-i="${g.ms.indexOf(nx)}">→ tâche</button></div>` : ''}
+    ${ui.open && ui.open[g.id] ? g.ms.map((m, i) => `<div class="item ${m.done ? 'done' : ''}"><button class="check ${m.done ? 'on' : ''}" data-act="ms" data-id="${g.id}" data-i="${i}">✓</button><div class="t">${esc(m.t)}</div></div>`).join('') : ''}
+    <div class="row btns">${g.target > 0 ? `<button class="btn" data-act="goal-upd" data-id="${g.id}">Mettre à jour</button>` : ''}${g.ms.length ? `<button class="btn" data-act="ms-open" data-id="${g.id}">Jalons ${g.ms.filter(m => m.done).length}/${g.ms.length}</button>` : ''}<button class="btn ghost" data-act="goal-edit" data-id="${g.id}">Modifier</button></div></div></article>`; }).join('')}</div>
+  ${gs.length ? '' : `<div class="card empty">Aucun objectif ici.<br>Quelle est la chose qui ferait de 2027 une belle année ?</div>`}`;
+}
+
+function viewList(id) {
+  const [name, sub, ph] = LISTS[id], items = S.lists[id] || [], open = items.filter(i => !i.done), done = items.filter(i => i.done);
+  const row = i => `<div class="item ${i.done ? 'done' : ''}"><button class="check ${i.done ? 'on' : ''}" data-act="list-done" data-l="${id}" data-id="${i.id}">✓</button>
+    <div class="t">${esc(i.t)}${i.note ? `<div class="note" style="white-space:pre-wrap">${esc(i.note)}</div>` : ''}</div><button class="btn ghost iconbtn" data-act="list-edit" data-l="${id}" data-id="${i.id}" aria-label="Modifier">✎</button></div>`;
+  return `<p class="eyebrow">${done.length}/${items.length} fait${done.length > 1 ? 's' : ''}</p><h1>${name}</h1><p class="sub">${sub}</p>
+  <section class="card">${open.map(row).join('')}${done.map(row).join('')}${items.length ? '' : '<div class="empty">Rien ici pour l’instant.</div>'}
+  <form class="add" data-form="list" data-l="${id}"><input type="text" name="t" placeholder="${ph}" autocomplete="off" required><button class="btn primary">Ajouter</button></form></section>`;
+}
+
+function viewMoney() {
+  const tot = S.pots.reduce((a, p) => a + (+p.saved || 0), 0), eur = n => new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR', maximumFractionDigits:0}).format(n);
+  return `<div class="row between"><div><p class="eyebrow">Vie</p><h1>Argent</h1><p class="sub">Une cagnotte par objectif : fonds d’urgence, voyage, projet…</p></div><button class="btn accent" data-act="pot-edit">+ Cagnotte</button></div>
+  <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b>${eur(tot)}</b><span>mis de côté</span></div><div class="stat"><b>${S.pots.length}</b><span>cagnotte${S.pots.length > 1 ? 's' : ''}</span></div></div>
+  <div class="gcards">${S.pots.map(p => { const pr = p.target > 0 ? Math.min(100, Math.round(100 * p.saved / p.target)) : 0;
+    return `<article class="gcard"><div class="gbody"><b>${esc(p.name)}</b><div class="big">${eur(p.saved)} <span>${p.target > 0 ? 'sur ' + eur(p.target) : ''}</span></div>
+    <div class="row"><div class="bar grow"><i style="width:${pr}%"></i></div><span class="small muted">${pr}%</span></div>
+    <div class="row btns"><button class="btn" data-act="pot-add" data-id="${p.id}">+ Ajouter</button><button class="btn ghost" data-act="pot-edit" data-id="${p.id}">Modifier</button></div></div></article>`; }).join('')}</div>
+  ${S.pots.length ? '' : '<div class="card empty">Commence par ta cagnotte la plus importante (3 mois de dépenses de côté ?).</div>'}`;
 }
 
 function viewYear() {
@@ -322,11 +400,13 @@ function viewYear() {
 }
 
 /* ====== Rendu ====== */
+const CAPTURE = `<form class="capture" data-form="inbox"><span>✎</span><input type="text" name="t" placeholder="Une pensée ? Note-la maintenant, trie plus tard…" autocomplete="off"><button class="btn">Noter</button></form>`;
 function render() {
-  const views = {today:viewToday, week:viewWeek, habits:viewHabits, goals:viewGoals, year:viewYear};
-  const y = window.scrollY;
-  document.getElementById('app').innerHTML = views[ui.tab]();
-  document.getElementById('tabs').innerHTML = TABS.map(([k, i, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('');
+  const views = {today:viewToday, week:viewWeek, habits:viewHabits, goals:viewGoals, year:viewYear, money:viewMoney};
+  const y = window.scrollY, view = ui.tab.startsWith('l:') ? () => viewList(ui.tab.slice(2)) : views[ui.tab];
+  document.getElementById('app').innerHTML = CAPTURE + view();
+  document.getElementById('side').innerHTML = `<h4>Life Planner <em>27</em></h4>` + NAV.map(([g, items]) => `<small>${g}</small>${items.map(([k, i, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}`).join('') + `<small>Données</small><button data-act="settings"><span>⚙️</span>Sauvegarde</button>`;
+  document.getElementById('tabs').innerHTML = TABS.map(([k, i, l]) => `<button class="${ui.tab === k || (k === 'more' && !['today','week','habits','goals'].includes(ui.tab)) ? 'on' : ''}" data-act="${k === 'more' ? 'more' : 'tab'}" data-tab="${k}"><span>${i}</span>${l}</button>`).join('');
   window.scrollTo(0, y);
 }
 function go(tab, date) { ui.tab = tab; if (date) ui.date = date; render(); window.scrollTo(0, 0); }
@@ -336,7 +416,7 @@ const dlg = document.getElementById('dlg');
 function modal(html, onSubmit) {
   dlg.innerHTML = `<form method="dialog">${html}</form>`;
   const f = dlg.querySelector('form');
-  f.addEventListener('submit', e => { e.preventDefault(); const sub = e.submitter && e.submitter.value; if (sub === 'cancel') return dlg.close(); if (onSubmit(new FormData(f), sub) !== false) dlg.close(); });
+  f.addEventListener('submit', e => { e.preventDefault(); const sub = e.submitter && e.submitter.value; if (sub === 'cancel') return dlg.close(); const r = onSubmit(new FormData(f), sub); if (r && r.then) r.then(ok => ok !== false && dlg.close()); else if (r !== false) dlg.close(); });
   dlg.showModal();
 }
 function habitModal(id) {
@@ -346,32 +426,74 @@ function habitModal(id) {
   <div class="row"><div style="width:90px"><label>Icône</label><input type="text" name="icon" value="${esc(h.icon)}" maxlength="4"></div>
   <div class="grow"><label>Après quel moment ? (déclencheur)</label><input type="text" name="anchor" value="${esc(h.anchor)}" placeholder="mon café du matin"></div></div>
   <label>Version minimum (les jours difficiles)</label><input type="text" name="min" value="${esc(h.min)}" placeholder="Ex. mettre mes baskets, 2 minutes">
+  <label>Moment de la journée</label><select name="slot">${[['any','N’importe quand'],['morning','Matin'],['evening','Soir']].map(([v, l]) => `<option value="${v}" ${(h.slot || 'any') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
   <label>Jours</label><div class="seg">${WD.map((w, i) => `<label><input type="checkbox" name="d${i}" ${h.days.includes(i) ? 'checked' : ''}>${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i]}</label>`).join('')}</div>
   <div class="actions"><div>${id ? '<button class="btn danger" value="del">Supprimer</button>' : ''}</div><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
   (fd, sub) => {
     if (sub === 'del') { if (!confirm('Supprimer cette habitude et son historique ?')) return false; S.habits = S.habits.filter(x => x.id !== id); }
     else { const days = [0,1,2,3,4,5,6].filter(i => fd.get('d' + i)); if (!days.length) { alert('Choisis au moins un jour.'); return false; }
-      const v = {name:fd.get('name').trim(), icon:fd.get('icon').trim() || '✅', min:fd.get('min').trim(), anchor:fd.get('anchor').trim(), days};
+      const v = {name:fd.get('name').trim(), icon:fd.get('icon').trim() || '✅', min:fd.get('min').trim(), anchor:fd.get('anchor').trim(), slot:fd.get('slot'), days};
       const ex = S.habits.find(x => x.id === id); if (ex) Object.assign(ex, v); else S.habits.push({id:uid(), start:todayStr() < `${YEAR}-01-01` ? todayStr() : todayStr(), ...v}); }
     save(); render();
   });
 }
 function goalModal(id) {
-  const g = S.goals.find(x => x.id === id) || {title:'', area:'sante', why:'', ms:[]};
+  const g = S.goals.find(x => x.id === id) || {title:'', area:'sante', why:'', ms:[], target:0, cur:0, unit:'', due:'', img:''};
   modal(`<h2>${id ? 'Modifier' : 'Nouvel'} objectif</h2>
   <label>Domaine</label><select name="area">${AREAS.map(a => `<option value="${a.id}" ${g.area === a.id ? 'selected' : ''}>${a.icon} ${a.name}</option>`).join('')}</select>
-  <label>Objectif (précis et mesurable)</label><input type="text" name="title" value="${esc(g.title)}" required placeholder="Ex. Courir un 10 km en moins d’1h">
-  <label>Pourquoi c’est important pour moi</label><input type="text" name="why" value="${esc(g.why)}" placeholder="Ex. Avoir de l’énergie pour mes enfants">
-  <label>Jalons (un par ligne, dans l’ordre)</label><textarea name="ms" rows="6" placeholder="Janvier : m’inscrire à la course&#10;Mars : courir 5 km sans m’arrêter&#10;Juin : 8 km&#10;Octobre : le 10 km">${esc(g.ms.map(m => m.t).join('\n'))}</textarea>
+  <label>Objectif (précis et mesurable)</label><input type="text" name="title" value="${esc(g.title)}" required placeholder="Ex. Économiser pour le fonds d’urgence">
+  <label>Pourquoi c’est important pour moi</label><input type="text" name="why" value="${esc(g.why)}" placeholder="Ex. Dormir tranquille">
+  <div class="row"><div class="grow"><label>Cible chiffrée (facultatif)</label><input type="text" inputmode="decimal" name="target" value="${g.target || ''}" placeholder="50"></div>
+  <div class="grow"><label>Unité</label><input type="text" name="unit" value="${esc(g.unit)}" placeholder="ventes, km, livres…"></div></div>
+  <div class="row"><div class="grow"><label>Où j’en suis</label><input type="text" inputmode="decimal" name="cur" value="${g.cur || 0}"></div>
+  <div class="grow"><label>Échéance</label><input type="date" name="due" value="${esc(g.due)}"></div></div>
+  <label>Photo d’inspiration (facultatif)</label><input type="file" name="img" accept="image/*">${g.img ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="rmimg" style="width:auto"> Retirer la photo actuelle</label>' : ''}
+  <label>Jalons (un par ligne, dans l’ordre)</label><textarea name="ms" rows="5" placeholder="Ouvrir le compte épargne&#10;Premier virement automatique&#10;1 000 €&#10;3 000 €">${esc(g.ms.map(m => m.t).join('\n'))}</textarea>
   <div class="actions"><div>${id ? '<button class="btn danger" value="del">Supprimer</button>' : ''}</div><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
-  (fd, sub) => {
+  async (fd, sub) => {
     if (sub === 'del') { if (!confirm('Supprimer cet objectif ?')) return false; S.goals = S.goals.filter(x => x.id !== id); }
-    else { const old = new Map(g.ms.map(m => [m.t, m.done]));
-      const ms = fd.get('ms').split('\n').map(s => s.trim()).filter(Boolean).map(t => ({t, done:!!old.get(t)}));
-      const v = {title:fd.get('title').trim(), area:fd.get('area'), why:fd.get('why').trim(), ms};
+    else { const old = new Map(g.ms.map(m => [m.t, m.done])), file = fd.get('img');
+      let img = g.img || ''; if (fd.get('rmimg')) img = ''; if (file && file.size) img = await shrink(file);
+      const num = v => parseFloat(String(v).replace(',', '.')) || 0;
+      const v = {title:fd.get('title').trim(), area:fd.get('area'), why:fd.get('why').trim(), target:num(fd.get('target')), cur:num(fd.get('cur')), unit:fd.get('unit').trim(), due:fd.get('due'), img,
+        ms:fd.get('ms').split('\n').map(x => x.trim()).filter(Boolean).map(t => ({t, done:!!old.get(t)}))};
       const ex = S.goals.find(x => x.id === id); if (ex) Object.assign(ex, v); else S.goals.push({id:uid(), ...v}); }
     save(); render();
   });
+}
+function goalUpdModal(id) {
+  const g = S.goals.find(x => x.id === id);
+  modal(`<h2>${esc(g.title)}</h2><label>Où j’en suis (${esc(g.unit) || 'valeur'}) — objectif : ${g.target}</label><input type="text" inputmode="decimal" name="cur" value="${g.cur || 0}" autofocus>
+  <div class="actions"><span></span><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
+  fd => { g.cur = parseFloat(String(fd.get('cur')).replace(',', '.')) || 0; save(); render(); });
+}
+function potModal(id) {
+  const p = S.pots.find(x => x.id === id) || {name:'', target:0, saved:0};
+  modal(`<h2>${id ? 'Modifier' : 'Nouvelle'} cagnotte</h2><label>Nom</label><input type="text" name="name" value="${esc(p.name)}" required placeholder="Fonds d’urgence">
+  <div class="row"><div class="grow"><label>Cible (€)</label><input type="text" inputmode="decimal" name="target" value="${p.target || ''}"></div><div class="grow"><label>Déjà de côté (€)</label><input type="text" inputmode="decimal" name="saved" value="${p.saved || 0}"></div></div>
+  <div class="actions"><div>${id ? '<button class="btn danger" value="del">Supprimer</button>' : ''}</div><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
+  (fd, sub) => {
+    if (sub === 'del') { if (!confirm('Supprimer cette cagnotte ?')) return false; S.pots = S.pots.filter(x => x.id !== id); }
+    else { const n = v => parseFloat(String(v).replace(',', '.')) || 0, v = {name:fd.get('name').trim(), target:n(fd.get('target')), saved:n(fd.get('saved'))};
+      const ex = S.pots.find(x => x.id === id); if (ex) Object.assign(ex, v); else S.pots.push({id:uid(), ...v}); }
+    save(); render();
+  });
+}
+function potAddModal(id) {
+  const p = S.pots.find(x => x.id === id);
+  modal(`<h2>${esc(p.name)}</h2><label>Montant à ajouter (négatif pour retirer)</label><input type="text" inputmode="decimal" name="a" autofocus placeholder="100">
+  <div class="actions"><span></span><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Ajouter</button></div></div>`,
+  fd => { p.saved = (+p.saved || 0) + (parseFloat(String(fd.get('a')).replace(',', '.')) || 0); save(); render(); });
+}
+function listModal(l, id) {
+  const i = S.lists[l].find(x => x.id === id);
+  modal(`<h2>Modifier</h2><label>Titre</label><input type="text" name="t" value="${esc(i.t)}" required><label>Détails</label><textarea name="n" rows="5">${esc(i.note)}</textarea>
+  <div class="actions"><button class="btn danger" value="del">Supprimer</button><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
+  (fd, sub) => { if (sub === 'del') S.lists[l] = S.lists[l].filter(x => x.id !== id); else { i.t = fd.get('t').trim(); i.note = fd.get('n'); } save(); render(); });
+}
+function moreModal() {
+  modal(`<h2>Tout le planner</h2>${NAV.map(([g, items]) => `<label>${g}</label><div class="seg">${items.map(([k, i, l]) => `<button type="button" class="chip" data-act="tab" data-tab="${k}">${i} ${l}</button>`).join('')}</div>`).join('')}
+  <div class="actions"><button type="button" class="btn" data-act="settings">⚙️ Sauvegarde</button><button class="btn" value="cancel">Fermer</button></div>`, () => true);
 }
 function settingsModal() {
   modal(`<h2>Sauvegarde & réglages</h2>
@@ -396,7 +518,8 @@ document.addEventListener('click', e => {
   const a = el.dataset.act, id = el.dataset.id; if (el.tagName === 'A') e.preventDefault();
   const dd = () => dayData(ui.date);
   switch (a) {
-    case 'tab': return go(el.dataset.tab);
+    case 'tab': if (dlg.open) dlg.close(); return go(el.dataset.tab);
+    case 'more': return moreModal();
     case 'goto': return go('today', el.dataset.d);
     case 'day': ui.date = addDays(ui.date, +el.dataset.n); break;
     case 'day-today': ui.date = todayStr(); break;
@@ -410,9 +533,16 @@ document.addEventListener('click', e => {
     case 'mood': { const x = dd(); x.mood = x.mood === +el.dataset.v ? 0 : +el.dataset.v; break; }
     case 'ms': { const m = S.goals.find(g => g.id === id).ms[+el.dataset.i]; m.done = !m.done; break; }
     case 'ms-task': { const g = S.goals.find(g => g.id === id); S.tasks.push({id:uid(), text:g.ms[+el.dataset.i].t, date:todayStr(), done:false, goal:g.id}); save(); return go('today', todayStr()); }
+    case 'gf': ui.gf = el.dataset.f; break;
+    case 'ms-open': ui.open = ui.open || {}; ui.open[id] = !ui.open[id]; break;
+    case 'goal-upd': return goalUpdModal(id);
+    case 'pot-edit': return potModal(id);
+    case 'pot-add': return potAddModal(id);
+    case 'list-done': { const i = S.lists[el.dataset.l].find(x => x.id === id); i.done = !i.done; break; }
+    case 'list-edit': return listModal(el.dataset.l, id);
     case 'habit-edit': return habitModal(id);
     case 'goal-edit': return goalModal(id);
-    case 'settings': return settingsModal();
+    case 'settings': if (dlg.open) dlg.close(); return settingsModal();
   }
   save(); render();
 });
@@ -427,9 +557,11 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
   const t = new FormData(f).get('t').trim(); if (!t) return;
+  if (f.dataset.form === 'list') { (S.lists[f.dataset.l] = S.lists[f.dataset.l] || []).push({id:uid(), t, note:'', done:false}); save(); render(); const li = document.querySelector('[data-form="list"] input'); if (li) li.focus(); return; }
   S.tasks.push({id:uid(), text:t, date:f.dataset.form === 'inbox' ? null : f.dataset.d, done:false});
   save(); render();
   const next = document.querySelector(`[data-form="task"][data-d="${f.dataset.d}"] input`); if (next && f.dataset.form === 'task') next.focus();
+  if (f.dataset.form === 'inbox') document.querySelector('.capture input').focus();
 });
 
 render();

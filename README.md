@@ -48,4 +48,4 @@ Aucune configuration nécessaire (site statique).
 ## 📅 Planner 2027
 
 Application de planification de vie dans `planner/` (HTML/JS autonome, installable en PWA, données stockées sur l'appareil). Ouvrir `/planner/`.
-Fonctions : 3 priorités du jour, habitudes (séries, version minimum, déclencheur), tâches, objectifs par domaine avec jalons, revue hebdomadaire, vue année 2027, export/import JSON.
+Fonctions : capture rapide de pensées, 3 priorités du jour, habitudes (séries, matin/soir, version minimum), tâches, objectifs en cartes (photo, cible chiffrée, échéance, en avance/en retard, jalons), cagnottes Argent, listes (bucket list, voyages, lecture, notes…), revue hebdomadaire, vue année 2027, export/import JSON.
