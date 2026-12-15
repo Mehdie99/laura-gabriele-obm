@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planner 2027</title>
+<meta name="claude:search" content="Planificateur de vie pour 2027 : priorités du jour, habitudes avec séries, tâches, objectifs en cartes avec cible chiffrée, cagnottes, listes (bucket list, voyages, lecture) et vue annuelle. Style éditorial crème, terracotta et sauge. Aussi appelé life planner, agenda, bullet journal ou habit tracker.">
 <meta name="theme-color" content="#f6f1e9">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -171,7 +172,12 @@ const MOODS = ['😞','😕','😐','🙂','😄'];
 const WD = ['L','M','M','J','V','S','D'];
 const blank = () => ({habits:[], goals:[], tasks:[], log:{}, days:{}, weeks:{}, months:{}, lists:{}, pots:[]});
 let S = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return blank(); } })();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { alert('Stockage plein : exporte une sauvegarde et retire des images.'); } };
+let toastT;
+function say(m) { let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1f1c18;color:#f6f1e9;padding:10px 18px;border-radius:999px;z-index:99;font-size:.9rem;max-width:90vw;text-align:center'; document.body.appendChild(t); }
+  t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 3500); }
+let pend = null;
+function ok2(m) { if (pend === m) { pend = null; return true; } pend = m; setTimeout(() => { if (pend === m) pend = null; }, 5000); say(m + ' Clique encore pour confirmer.'); return false; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { say('Stockage plein : exporte une sauvegarde et retire des images.'); } };
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -430,8 +436,8 @@ function habitModal(id) {
   <label>Jours</label><div class="seg">${WD.map((w, i) => `<label><input type="checkbox" name="d${i}" ${h.days.includes(i) ? 'checked' : ''}>${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i]}</label>`).join('')}</div>
   <div class="actions"><div>${id ? '<button class="btn danger" value="del">Supprimer</button>' : ''}</div><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
   (fd, sub) => {
-    if (sub === 'del') { if (!confirm('Supprimer cette habitude et son historique ?')) return false; S.habits = S.habits.filter(x => x.id !== id); }
-    else { const days = [0,1,2,3,4,5,6].filter(i => fd.get('d' + i)); if (!days.length) { alert('Choisis au moins un jour.'); return false; }
+    if (sub === 'del') { if (!ok2('Supprimer cette habitude et son historique ?')) return false; S.habits = S.habits.filter(x => x.id !== id); }
+    else { const days = [0,1,2,3,4,5,6].filter(i => fd.get('d' + i)); if (!days.length) { say('Choisis au moins un jour.'); return false; }
       const v = {name:fd.get('name').trim(), icon:fd.get('icon').trim() || '✅', min:fd.get('min').trim(), anchor:fd.get('anchor').trim(), slot:fd.get('slot'), days};
       const ex = S.habits.find(x => x.id === id); if (ex) Object.assign(ex, v); else S.habits.push({id:uid(), start:todayStr() < `${YEAR}-01-01` ? todayStr() : todayStr(), ...v}); }
     save(); render();
@@ -451,7 +457,7 @@ function goalModal(id) {
   <label>Jalons (un par ligne, dans l’ordre)</label><textarea name="ms" rows="5" placeholder="Ouvrir le compte épargne&#10;Premier virement automatique&#10;1 000 €&#10;3 000 €">${esc(g.ms.map(m => m.t).join('\n'))}</textarea>
   <div class="actions"><div>${id ? '<button class="btn danger" value="del">Supprimer</button>' : ''}</div><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
   async (fd, sub) => {
-    if (sub === 'del') { if (!confirm('Supprimer cet objectif ?')) return false; S.goals = S.goals.filter(x => x.id !== id); }
+    if (sub === 'del') { if (!ok2('Supprimer cet objectif ?')) return false; S.goals = S.goals.filter(x => x.id !== id); }
     else { const old = new Map(g.ms.map(m => [m.t, m.done])), file = fd.get('img');
       let img = g.img || ''; if (fd.get('rmimg')) img = ''; if (file && file.size) img = await shrink(file);
       const num = v => parseFloat(String(v).replace(',', '.')) || 0;
@@ -473,7 +479,7 @@ function potModal(id) {
   <div class="row"><div class="grow"><label>Cible (€)</label><input type="text" inputmode="decimal" name="target" value="${p.target || ''}"></div><div class="grow"><label>Déjà de côté (€)</label><input type="text" inputmode="decimal" name="saved" value="${p.saved || 0}"></div></div>
   <div class="actions"><div>${id ? '<button class="btn danger" value="del">Supprimer</button>' : ''}</div><div class="row"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div></div>`,
   (fd, sub) => {
-    if (sub === 'del') { if (!confirm('Supprimer cette cagnotte ?')) return false; S.pots = S.pots.filter(x => x.id !== id); }
+    if (sub === 'del') { if (!ok2('Supprimer cette cagnotte ?')) return false; S.pots = S.pots.filter(x => x.id !== id); }
     else { const n = v => parseFloat(String(v).replace(',', '.')) || 0, v = {name:fd.get('name').trim(), target:n(fd.get('target')), saved:n(fd.get('saved'))};
       const ex = S.pots.find(x => x.id === id); if (ex) Object.assign(ex, v); else S.pots.push({id:uid(), ...v}); }
     save(); render();
@@ -495,21 +501,26 @@ function moreModal() {
   modal(`<h2>Tout le planner</h2>${NAV.map(([g, items]) => `<label>${g}</label><div class="seg">${items.map(([k, i, l]) => `<button type="button" class="chip" data-act="tab" data-tab="${k}">${i} ${l}</button>`).join('')}</div>`).join('')}
   <div class="actions"><button type="button" class="btn" data-act="settings">⚙️ Sauvegarde</button><button class="btn" value="cancel">Fermer</button></div>`, () => true);
 }
+function importText(t) {
+  try { const j = JSON.parse(t); if (!Array.isArray(j.habits) || !Array.isArray(j.goals)) throw 0;
+    if (ok2('Remplacer tes données actuelles par cette sauvegarde ?')) { S = Object.assign(blank(), j); save(); dlg.close(); render(); say('Sauvegarde restaurée.'); } }
+  catch { say('Sauvegarde invalide.'); }
+}
 function settingsModal() {
   modal(`<h2>Sauvegarde & réglages</h2>
-  <p class="muted small">Tout est enregistré dans ce navigateur, sur cet appareil. Exporte régulièrement un fichier de sauvegarde, et utilise-le pour passer d’un appareil à l’autre.</p>
-  <div class="row" style="flex-wrap:wrap;margin-top:12px"><button class="btn primary" type="button" id="bExp">⬇︎ Exporter mes données</button><button class="btn" type="button" id="bImp">⬆︎ Importer</button></div>
+  <p class="muted small">Tout est enregistré dans ce navigateur, sur cet appareil. Pour te protéger d’une perte ou changer d’appareil : copie ta sauvegarde, garde-la dans une note, et colle-la ici pour restaurer.</p>
+  <textarea id="io" rows="5" placeholder="Ta sauvegarde apparaît ici. Pour restaurer, colle-la ici puis clique sur Restaurer."></textarea>
+  <div class="row" style="flex-wrap:wrap;margin-top:12px"><button class="btn primary" type="button" id="bExp">Copier ma sauvegarde</button><button class="btn" type="button" id="bTxt">Restaurer le texte collé</button><button class="btn" type="button" id="bImp">Importer un fichier</button></div>
   <div class="actions"><button class="btn danger" type="button" id="bReset">Tout effacer</button><button class="btn" value="cancel">Fermer</button></div>`, () => true);
-  dlg.querySelector('#bExp').onclick = () => { const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type:'application/json'})); a.download = `planner-2027-${todayStr()}.json`; a.click(); };
+  dlg.querySelector('#bExp').onclick = async () => { const io = dlg.querySelector('#io'); io.value = JSON.stringify(S); io.select();
+    try { await navigator.clipboard.writeText(io.value); say('Sauvegarde copiée.'); } catch { say('Sélectionne le texte et copie-le.'); } };
+  dlg.querySelector('#bTxt').onclick = () => importText(dlg.querySelector('#io').value);
   dlg.querySelector('#bImp').onclick = () => document.getElementById('importFile').click();
-  dlg.querySelector('#bReset').onclick = () => { if (confirm('Effacer définitivement toutes tes données ?') && confirm('Vraiment sûr·e ?')) { S = blank(); save(); dlg.close(); render(); } };
+  dlg.querySelector('#bReset').onclick = () => { if (ok2('Effacer définitivement toutes tes données ?')) { S = blank(); save(); dlg.close(); render(); } };
 }
 document.getElementById('importFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => { const j = JSON.parse(t); if (!Array.isArray(j.habits) || !Array.isArray(j.goals)) throw 0;
-    if (confirm('Remplacer tes données actuelles par ce fichier ?')) { S = Object.assign(blank(), j); save(); dlg.close(); render(); } })
-   .catch(() => alert('Fichier invalide.')).finally(() => e.target.value = '');
+  f.text().then(importText).finally(() => e.target.value = '');
 });
 
 /* ====== Événements ====== */
